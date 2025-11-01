@@ -106,6 +106,30 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       connection.write(`:${p.get(arr[1])?.length}\r\n`);
       return;
     }
+    if (arr[0].toUpperCase() === "LRANGE") {
+      if (arr[0].toUpperCase() === "LRANGE") {
+        const key = arr[1];
+        if (!p.has(key)) {
+          connection.write("*0\r\n");
+          return;
+        }
+        const list = p.get(key)!;
+        let start = parseInt(arr[2]);
+        let end = parseInt(arr[3]);
+        if (start > end || start > list.length - 1) {
+          connection.write("*0\r\n");
+          return;
+        }
+        end = Math.min(end, list.length - 1);
+        const items = list.slice(start, end + 1);
+        connection.write(`*${items.length}\r\n`);
+        for (const item of items) {
+          connection.write(`$${item.length}\r\n${item}\r\n`);
+        }
+
+        return;
+      }
+    }
     connection.write(`$${arr[1].length}\r\n${arr[1]}\r\n`);
   });
 });
