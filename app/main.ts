@@ -1,11 +1,107 @@
 import * as net from "net";
 
-// You can use print statements as follows for debugging, they'll be visible when running tests.
-console.log("Logs from your program will appear here!");
+function func(p: string): string[] {
+  let s: string[] = [];
+  p = p.replace(/\\r\\n/g, "\r\n").replace(/\\n/g, "\n");
+  let i = 0;
+  if (p[i] !== "*") {
+    return s;
+  }
+  i++;
+  let numStart = i;
+  while (i < p.length && p[i] !== "\r" && p[i] !== "\n") {
+    i++;
+  }
+  const arrayLen = parseInt(p.substring(numStart, i));
+  if (p[i] === "\r") i++;
+  if (p[i] === "\n") i++;
+  for (let count = 0; count < arrayLen; count++) {
+    if (i >= p.length || p[i] !== "$") {
+      break;
+    }
+    i++;
+    let strLenStart = i;
+    while (i < p.length && p[i] !== "\r" && p[i] !== "\n") {
+      i++;
+    }
+    const strLen = parseInt(p.substring(strLenStart, i));
+    if (p[i] === "\r") i++;
+    if (p[i] === "\n") i++;
+    const str = p.substring(i, i + strLen);
+    s.push(str);
+    i = i + strLen;
+    if (i < p.length && p[i] === "\r") i++;
+    if (i < p.length && p[i] === "\n") i++;
+  }
+  return s;
+}
+const m = new Map<
+  string,
+  { value: string; timeout?: ReturnType<typeof setTimeout> }
+>();
 
-// Uncomment the code below to pass the first stage
-// const server: net.Server = net.createServer((connection: net.Socket) => {
-//   // Handle connection
-// });
-//
-// server.listen(6379, "127.0.0.1");
+const p = new Map<string, string[]>();
+const server: net.Server = net.createServer((connection: net.Socket) => {
+  connection.on("data", (data: Buffer) => {
+    let s = data.toString();
+    let arr = func(s);
+    if (arr.length === 0) {
+      return;
+    }
+    if (arr[0].toUpperCase() === "PING") {
+      connection.write("+PONG\r\n");
+      return;
+    }
+    if (arr[0].toUpperCase() === "SET") {
+      if (arr.length <= 3) {
+        m.set(arr[1], { value: arr[2] });
+        connection.write("+OK\r\n");
+        return;
+      }
+      if (arr.length === 5) {
+        if (arr[3].toUpperCase() === "PX") {
+          const t = parseInt(arr[4]);
+          const timer = setTimeout(() => {
+            m.delete(arr[1]);
+          }, t);
+          m.set(arr[1], { value: arr[2], timeout: timer });
+          connection.write("+OK\r\n");
+          return;
+        }
+        if (arr[3].toUpperCase() === "EX") {
+          const t = parseInt(arr[4]) * 1000;
+          const timer = setTimeout(() => {
+            m.delete(arr[1]);
+          }, t);
+          m.set(arr[1], { value: arr[2], timeout: timer });
+          connection.write("+OK\r\n");
+          return;
+        }
+      }
+    }
+    if (arr[0].toUpperCase() === "GET") {
+      if (m.has(arr[1])) {
+        const value = m.get(arr[1]);
+        if (value) {
+          connection.write(`$${value.value.length}\r\n${value.value}\r\n`);
+        }
+        return;
+      } else {
+        connection.write("$-1\r\n");
+        return;
+      }
+    }
+    if (arr[0].toUpperCase() === "RPUSH") {
+      if (p.has(arr[1])) {
+        p.get(arr[1])?.push(arr[2]);
+      } else {
+        p.set(arr[1], [arr[2]]);
+      }
+      connection.write(`:${p.get(arr[1])?.length}\r\n`);
+      return;
+    }
+    connection.write(`$${arr[1].length}\r\n${arr[1]}\r\n`);
+  });
+});
+
+server.listen(6379, "127.0.0.1");
