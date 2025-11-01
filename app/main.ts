@@ -93,9 +93,15 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
     }
     if (arr[0].toUpperCase() === "RPUSH") {
       if (p.has(arr[1])) {
-        p.get(arr[1])?.push(arr[2]);
+        for (let i = 2; i < arr.length; i++) {
+          p.get(arr[1])?.push(arr[i]);
+        }
       } else {
-        p.set(arr[1], [arr[2]]);
+        let a: string[] = [];
+        for (let i = 2; i < arr.length; i++) {
+          a.push(arr[i]);
+        }
+        p.set(arr[1], a);
       }
       connection.write(`:${p.get(arr[1])?.length}\r\n`);
       return;
