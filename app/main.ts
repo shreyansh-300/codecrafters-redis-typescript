@@ -118,6 +118,21 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       connection.write(`:${p.get(arr[1])?.length}\r\n`);
       return;
     }
+    if (arr[0].toUpperCase() === "LPUSH") {
+      if (p.has(arr[1])) {
+        for (let i = 2; i < arr.length; i++) {
+          p.get(arr[1])?.unshift(arr[i]);
+        }
+      } else {
+        let a: string[] = [];
+        for (let i = 2; i < arr.length; i++) {
+          a.push(arr[i]);
+        }
+        p.set(arr[1], a);
+      }
+      connection.write(`:${p.get(arr[1])?.length}\r\n`);
+      return;
+    }
     if (arr[0].toUpperCase() === "LRANGE") {
       if (arr[0].toUpperCase() === "LRANGE") {
         const key = arr[1];
