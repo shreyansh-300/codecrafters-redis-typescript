@@ -133,6 +133,14 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       connection.write(`:${p.get(arr[1])?.length}\r\n`);
       return;
     }
+    if (arr[0].toUpperCase() === "LLEN") {
+      let len = 0;
+      if (p.has(arr[1])) {
+        len = p.get(arr[1])!.length;
+      }
+      connection.write(`:${len}\r\n`);
+      return;
+    }
     if (arr[0].toUpperCase() === "LRANGE") {
       if (arr[0].toUpperCase() === "LRANGE") {
         const key = arr[1];
