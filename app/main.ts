@@ -141,6 +141,21 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       connection.write(`:${len}\r\n`);
       return;
     }
+    if (arr[0].toUpperCase() === "LPOP") {
+      const key = arr[1];
+      if (!p.has(key)) {
+        connection.write("$-1\r\n");
+        return;
+      }
+      const list = p.get(key)!;
+      if (list.length === 0) {
+        connection.write("$-1\r\n");
+        return;
+      }
+      const item = list.shift()!;
+      connection.write(`$${item.length}\r\n${item}\r\n`);
+      return;
+    }
     if (arr[0].toUpperCase() === "LRANGE") {
       if (arr[0].toUpperCase() === "LRANGE") {
         const key = arr[1];
