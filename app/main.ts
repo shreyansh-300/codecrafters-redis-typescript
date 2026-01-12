@@ -35,6 +35,18 @@ function func(p: string): string[] {
   }
   return s;
 }
+function endPoint(start: number, end: number, len: number): [number, number] {
+  if (start < 0) {
+    start = len + start;
+    if (start < 0) {
+      start = 0;
+    }
+  }
+  if (end < 0) {
+    end = len + end;
+  }
+  return [start, end];
+}
 const m = new Map<
   string,
   { value: string; timeout?: ReturnType<typeof setTimeout> }
@@ -116,6 +128,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         const list = p.get(key)!;
         let start = parseInt(arr[2]);
         let end = parseInt(arr[3]);
+        [start, end] = endPoint(start, end, list.length);
         if (start > end || start > list.length - 1) {
           connection.write("*0\r\n");
           return;
@@ -126,12 +139,10 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         for (const item of items) {
           connection.write(`$${item.length}\r\n${item}\r\n`);
         }
-
         return;
       }
     }
     connection.write(`$${arr[1].length}\r\n${arr[1]}\r\n`);
   });
 });
-
 server.listen(6379, "127.0.0.1");
